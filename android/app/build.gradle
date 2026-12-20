@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+def appVersion = rootProject.file('../VERSION').text.trim()
+def parts = appVersion.tokenize('.').collect { it as int }
+
+android {
+    namespace 'cc.btmusic.sender'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'cc.btmusic.sender'
+        minSdk 26
+        targetSdk 34
+        versionCode parts[0] * 10000 + parts[1] * 100 + parts[2]
+        versionName appVersion
+    }
+
+    // Fixed sideload key so new APKs install over old ones. Not a Play Store key.
+    signingConfigs {
+        sideload {
+            storeFile rootProject.file('keystore/sideload.jks')
+            storePassword 'btmusic'
+            keyAlias 'btmusic'
+            keyPassword 'btmusic'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sideload
+        }
+        debug {
+            signingConfig signingConfigs.sideload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

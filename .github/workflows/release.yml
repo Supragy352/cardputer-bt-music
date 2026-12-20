@@ -1,7 +1,7 @@
-name: build-deb
+name: build
 
-# Every push to main builds the .deb. If VERSION names a release that doesn't
-# exist yet, it is published as v<VERSION> (bump VERSION to ship an update).
+# Every push to main builds the Cardputer .deb and the phone APK. If VERSION names a
+# release that doesn't exist yet, both are published as v<VERSION> (bump VERSION to ship).
 on:
   push:
     branches: [main]
@@ -11,18 +11,36 @@ permissions:
   contents: write
 
 jobs:
-  deb:
+  build:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Syntax check
-        run: python3 -m py_compile src/btmusic.py && bash -n install.sh
-      - name: Build .deb
-        run: ./build-deb.sh
+
+      - name: Cardputer app (.deb)
+        run: |
+          python3 -m py_compile src/btmusic.py
+          bash -n install.sh
+          ./build-deb.sh
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Phone app (APK)
+        run: |
+          gradle -p android --no-daemon assembleRelease
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/btmusic-sender_$(cat VERSION).apk"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: btmusic-deb
-          path: dist/*.deb
+          name: btmusic
+          path: dist/*
+
       - name: Publish release for a new VERSION
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,6 +49,6 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "$tag already released; bump VERSION to publish a new one."
           else
-            gh release create "$tag" dist/*.deb --target "$GITHUB_SHA" --title "$tag" \
-              --notes "BT Music for CardputerZero. Install or update on the device with install.sh (see README)."
+            gh release create "$tag" dist/*.deb dist/*.apk --target "$GITHUB_SHA" --title "$tag" \
+              --notes "Cardputer: install or update with install.sh (see README). Phone: install btmusic-sender_*.apk on Android."
           fi
