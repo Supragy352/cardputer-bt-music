@@ -34,22 +34,27 @@ Receiving Song One.mp3
 
 ## Install on the Cardputer
 
-The app is a single Python script that runs in the launcher's built-in terminal, packaged like other APPLaunch apps (`/usr/share/APPLaunch/...`).
+The app is a single Python script that runs in the launcher's built-in terminal, packaged like other APPLaunch apps (`/usr/share/APPLaunch/...`). Every push to `main` builds the `.deb`, and a new `VERSION` gets published as a GitHub release.
 
-**Option A, build on the device** (needs network on the Cardputer):
+**One command (install or update)**, on the Cardputer over SSH. The repo is private, so it needs a GitHub token with read access to it (a fine-grained token with *Contents: read* on this repo is enough):
+
+```bash
+export GH_TOKEN=<your token>
+curl -fsSL -H "Authorization: Bearer $GH_TOKEN" https://raw.githubusercontent.com/Supragy352/cardputer-bt-music/main/install.sh | bash
+```
+
+If `gh` is installed and logged in on the device, `install.sh` uses that instead and you can skip the token. If the repo is ever made public, drop the token and the header.
+
+**Or build on the device:**
 
 ```bash
 git clone https://github.com/Supragy352/cardputer-bt-music.git
-cd cardputer-bt-music
-./build-deb.sh
-sudo apt install ./dist/btmusic_*_arm64.deb
+cd cardputer-bt-music && ./build-deb.sh && sudo apt install ./dist/btmusic_*_arm64.deb
 ```
 
-**Option B, from a release:** download `btmusic_*_arm64.deb` from the repo's Releases (or the latest `build-deb` Actions run), copy it over (`scp`, or `adb push`), then `sudo apt install ./btmusic_*_arm64.deb`.
+`apt` pulls in `bluez-obexd`, `python3-dbus`, `python3-gi` and `mpg123` if they're missing. For M4A/FLAC playback also `sudo apt install mpv`. **BT Music** then shows up in the launcher within a few seconds.
 
-`apt` pulls in `bluez-obexd`, `python3-dbus`, `python3-gi` and `mpg123` if they're missing. For M4A/FLAC playback also `sudo apt install mpv`.
-
-**BT Music** then shows up in the launcher within a few seconds.
+**Shipping an update:** bump `VERSION`, push to `main`, and CI publishes `v<VERSION>`. Run the one-line command again on the device.
 
 ## Send a song from the phone (Nothing Phone / Android)
 
@@ -71,4 +76,4 @@ Later sends: Share > Bluetooth > pick the Cardputer. Nothing to confirm.
 
 - `src/btmusic.py`: the whole app (BlueZ `Agent1` for pairing on the system bus, `obex.Agent1` for incoming pushes on the session bus, ANSI UI sized for the 45x10 built-in terminal).
 - `tests/run_mock_test.py`: runs the app against a fake BlueZ + obexd (`tests/mock_bluez.py`) on private D-Bus buses inside a 45x10 pty, and prints screen snapshots. Needs `dbus-daemon`, `python3-dbus`, `python3-gi`, `pyte`.
-- `build-deb.sh`: builds the `.deb`. CI builds it on every push and attaches it to a release for `v*` tags.
+- `build-deb.sh`: builds the `.deb`. `install.sh`: installs the latest release on the device. CI (`.github/workflows/release.yml`) builds on every push and releases each new `VERSION`.
