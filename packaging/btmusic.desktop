@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=BT Music
+Exec=/usr/share/APPLaunch/bin/btmusic
+Terminal=true
+Sysplause=false
+Icon=share/images/btmusic.png
+Type=Application

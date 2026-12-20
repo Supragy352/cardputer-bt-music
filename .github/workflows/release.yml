@@ -1,0 +1,29 @@
+name: build-deb
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: python3 -m py_compile src/btmusic.py
+      - name: Build .deb
+        run: ./build-deb.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: btmusic-deb
+          path: dist/*.deb
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/*.deb --title "${GITHUB_REF_NAME}" --notes "BT Music for CardputerZero. Install: sudo apt install ./btmusic_*_arm64.deb"
