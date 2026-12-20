@@ -56,7 +56,20 @@ cd cardputer-bt-music && ./build-deb.sh && sudo apt install ./dist/btmusic_*_arm
 
 **Shipping an update:** bump `VERSION`, push to `main`, and CI publishes `v<VERSION>`. Run the one-line command again on the device.
 
-## Send a song from the phone (Nothing Phone / Android)
+## Phone app: BT Music Sender (Android)
+
+Optional. Android's built-in Share > Bluetooth works without it, but the app is quicker for many songs: pick several at once, send them in one go, and watch progress per song and overall. It speaks the same Bluetooth Object Push protocol as Android's share, so the Cardputer side is unchanged.
+
+**Install:** download `btmusic-sender_<version>.apk` from the latest GitHub release on the phone, open it, and allow "install unknown apps" for your browser or Files app when Android asks. New versions install over the old one.
+
+**Use:**
+1. Open BT Music on the Cardputer.
+2. First time only: in the phone app tap **Pair new**, pair with the Cardputer (both screens show the same code, press **Y** on the Cardputer), then come back.
+3. Pick the Cardputer under **Send to**, tap **Add songs** (multi-select), then **Send to Cardputer**.
+
+You can also share songs to **Send to Cardputer** from any music or Files app. Long-press a song in the list to remove it.
+
+## Send a song with Android's built-in share
 
 1. Open **BT Music** on the Cardputer. The top line shows the name it's visible as.
 2. On the phone: open the song in Files (or any music app) > **Share** > **Bluetooth**.
@@ -76,4 +89,5 @@ Later sends: Share > Bluetooth > pick the Cardputer. Nothing to confirm.
 
 - `src/btmusic.py`: the whole app (BlueZ `Agent1` for pairing on the system bus, `obex.Agent1` for incoming pushes on the session bus, ANSI UI sized for the 45x10 built-in terminal).
 - `tests/run_mock_test.py`: runs the app against a fake BlueZ + obexd (`tests/mock_bluez.py`) on private D-Bus buses inside a 45x10 pty, and prints screen snapshots. Needs `dbus-daemon`, `python3-dbus`, `python3-gi`, `pyte`.
-- `build-deb.sh`: builds the `.deb`. `install.sh`: installs the latest release on the device. CI (`.github/workflows/release.yml`) builds on every push and releases each new `VERSION`.
+- `android/`: the phone app (plain Java, no libraries). `ObexPush.java` is the OBEX client. Signed with a fixed sideload key in `android/keystore/` so updates install over each other.
+- `build-deb.sh`: builds the `.deb`. `install.sh`: installs the latest release on the device. CI (`.github/workflows/release.yml`) builds the .deb and APK on every push and releases both for each new `VERSION`.
